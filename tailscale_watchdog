@@ -778,6 +778,7 @@ get_zerotier_network_status() {
             $1 == "200" && $2 == "listnetworks" && $3 == nwid {
                 print $6
                 found = 1
+                exit
             }
             END {
                 if (!found) exit 1
@@ -838,6 +839,14 @@ activate_zerotier() {
         touch "$ZT_OWNED_MARKER" ||
             _warn "Unable to record ZeroTier ownership; automatic cleanup will not be attempted."
     fi
+
+    # Wait briefly for zerotier-one's local control API to become ready.
+    zt_wait=0
+    while [ "$zt_wait" -lt 10 ]; do
+        "$ZEROTIER_BIN" info >/dev/null 2>&1 && break
+        sleep 1
+        zt_wait=$((zt_wait + 1))
+    done
 
     ZT_STATUS=$(get_zerotier_network_status)
 
